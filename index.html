@@ -1,168 +1,452 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Give Our Elf a Face!</title>
+
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
-  background: #123d27;
-  color: white;
+  margin: 0;
+  padding: 20px 12px;
+  background: #e8f4e8;
+  font-family: Arial, sans-serif;
   text-align: center;
-  font-family: Arial;
-  padding: 15px;
+  color: #183b25;
 }
-h1 { color: gold; }
-button {
-  background: #d71920;
-  color: white;
-  padding: 15px 25px;
-  border: 0;
-  border-radius: 12px;
-  font-size: 18px;
-  margin: 10px;
+
+h1 {
+  margin: 8px 0;
+  color: #c62828;
+  font-size: 28px;
 }
-video, canvas {
+
+p {
+  margin: 8px 0 16px;
+}
+
+#elfCanvas {
+  display: block;
   width: 100%;
-  max-width: 400px;
-  border-radius: 12px;
-  margin-top: 12px;
+  max-width: 420px;
+  height: auto;
+  margin: 16px auto;
+  border-radius: 10px;
+  background: white;
+}
+
+video {
+  display: none;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  max-width: 420px;
+  margin: 15px auto;
+}
+
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 13px 18px;
+  background: #c62828;
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+#captureButton {
+  background: #237a39;
+}
+
+#retakeButton {
+  background: #2875a5;
+}
+
+#status {
+  min-height: 24px;
+  font-size: 14px;
+  margin: 12px auto;
+  max-width: 420px;
+}
+
+#downloadLink {
+  display: none;
+  color: #176b31;
+  font-weight: bold;
+  margin: 12px;
 }
 </style>
 </head>
+
 <body>
 
-<h1>🎄 GIVE OUR ELF A FACE! 🎄</h1>
-<p>Take a selfie and become part of our Christmas magic!</p>
+<h1>🎄 Give Our Elf a Face! 🎄</h1>
+<p>Position yourself in front of the camera and become an elf!</p>
 
-<video id="video" autoplay playsinline></video>
-<br>
+<video id="video" autoplay playsinline muted></video>
 
-<button onclick="startCamera()">📸 TAKE MY SELFIE</button>
-<button onclick="makeElf()">✨ ADD MY FACE</button>
+<canvas id="elfCanvas"></canvas>
 
-<p id="message">Ready for some Christmas magic?</p>
+<div class="buttons">
+  <button id="startButton">Start Camera</button>
+  <button id="captureButton" disabled>Take Photo</button>
+  <button id="retakeButton" disabled>Retake</button>
+  <button id="stopButton" disabled>Stop Camera</button>
+</div>
 
-<canvas id="result" style="display:none"></canvas>
+<p id="status">Press Start Camera to begin.</p>
 
-<br>
-<button id="save" onclick="downloadElf()" style="display:none">
-SAVE MY ELF
-</button>
+<a id="downloadLink" download="my-elf-selfie.png">
+  Download Your Elf Selfie
+</a>
 
 <script type="module">
+
 import {
- FaceDetector,
- FilesetResolver
-} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+  FaceDetector,
+  FilesetResolver
+} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
 
 const video = document.getElementById("video");
-const canvas = document.getElementById("result");
+const canvas = document.getElementById("elfCanvas");
 const ctx = canvas.getContext("2d");
-const message = document.getElementById("message");
 
-let detector;
+const startButton = document.getElementById("startButton");
+const captureButton = document.getElementById("captureButton");
+const retakeButton = document.getElementById("retakeButton");
+const stopButton = document.getElementById("stopButton");
+const statusText = document.getElementById("status");
+const downloadLink = document.getElementById("downloadLink");
 
-async function startCamera() {
- try {
-  const stream = await navigator.mediaDevices.getUserMedia({
-   video: { facingMode: "user" },
-   audio: false
-  });
+const background = new Image();
 
-  video.srcObject = stream;
-  await video.play();
+let detector = null;
+let cameraStream = null;
+let cameraRunning = false;
+let captured = false;
+let animationStarted = false;
 
-  const vision = await FilesetResolver.forVisionTasks(
-   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-  );
+/*
+  FACE OPENING POSITION
 
-  detector = await FaceDetector.createFromOptions(vision, {
-   baseOptions: {
-    modelAssetPath:
-    "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite"
-   },
-   runningMode: "IMAGE"
-  });
+  These measurements are based on your uploaded
+  elf photograph, which is 986 x 1536 pixels.
 
-  message.innerText = "Camera ready! Smile! 🎅";
+  Adjust these values only if the face needs
+  a very small positional correction.
+*/
 
- } catch (error) {
-  message.innerText =
-   "Please allow camera access and try again.";
- }
-}
+const opening = {
+  x: 492,
+  y: 610,
+  width: 150,
+  height: 130
+};
 
-async function makeElf() {
- if (!detector || !video.videoWidth) {
-  message.innerText = "Please start the camera first!";
-  return;
- }
+// Load the elf background image.
+background.src = "IMG-20261205-WA0002.jpg";
 
- message.innerText = "Creating your Christmas elf...";
+background.onload = () => {
+  canvas.width = background.naturalWidth;
+  canvas.height = background.naturalHeight;
 
- const detection = detector.detect(video);
+  drawBackground();
+};
 
- if (!detection.detections.length) {
-  message.innerText = "We couldn't see a face. Try again!";
-  return;
- }
+background.onerror = () => {
+  statusText.textContent =
+    "Could not load the elf picture. Check the image filename.";
+};
 
- const box = detection.detections[0].boundingBox;
-
- const sx = Math.max(0, box.originX - box.width * 0.25);
- const sy = Math.max(0, box.originY - box.height * 0.25);
- const sw = Math.min(video.videoWidth - sx, box.width * 1.5);
- const sh = Math.min(video.videoHeight - sy, box.height * 1.5);
-
- const elf = new Image();
- elf.src = "IMG-20261205-WA0002.jpg";
-
- elf.onload = () => {
-  canvas.width = elf.naturalWidth;
-  canvas.height = elf.naturalHeight;
-
-  ctx.drawImage(elf, 0, 0);
-
-  // Position of the elf's face
-  const x = canvas.width * 0.50;
-  const y = canvas.height * 0.43;
-  const w = canvas.width * 0.22;
-  const h = canvas.height * 0.19;
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.ellipse(x, y, w/2, h/2, 0, 0, Math.PI*2);
-  ctx.clip();
+function drawBackground() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   ctx.drawImage(
-   video,
-   sx, sy, sw, sh,
-   x-w/2, y-h/2, w, h
+    background,
+    0,
+    0,
+    canvas.width,
+    canvas.height
+  );
+}
+
+// Load the face detector.
+async function loadDetector() {
+
+  statusText.textContent = "Loading face detection...";
+
+  const vision = await FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+  );
+
+  detector = await FaceDetector.createFromOptions(
+    vision,
+    {
+      baseOptions: {
+        modelAssetPath:
+          "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+        delegate: "CPU"
+      },
+      runningMode: "VIDEO",
+      minDetectionConfidence: 0.5
+    }
+  );
+}
+
+// Start the camera.
+async function startCamera() {
+
+  try {
+
+    startButton.disabled = true;
+    statusText.textContent = "Starting camera...";
+
+    if (!detector) {
+      await loadDetector();
+    }
+
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: {
+        facingMode: "user",
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      }
+    });
+
+    video.srcObject = cameraStream;
+
+    await video.play();
+
+    cameraRunning = true;
+    captured = false;
+
+    captureButton.disabled = false;
+    stopButton.disabled = false;
+    retakeButton.disabled = true;
+    downloadLink.style.display = "none";
+
+    statusText.textContent =
+      "Look at the camera and position your face in the oval.";
+
+    if (!animationStarted) {
+      animationStarted = true;
+      requestAnimationFrame(renderFrame);
+    }
+
+  } catch (error) {
+
+    console.error(error);
+
+    statusText.textContent =
+      "Camera could not start. Check camera permission and internet connection.";
+
+    startButton.disabled = false;
+  }
+}
+
+// Keep the camera image inside the elf's face opening.
+function drawFace(detection) {
+
+  const box = detection.boundingBox;
+
+  // Face detector coordinates.
+  const faceWidth = box.width;
+  const faceHeight = box.height;
+
+  // Crop around the face, keeping its proportions.
+  const targetRatio =
+    opening.width / opening.height;
+
+  let cropHeight = faceHeight * 1.65;
+  let cropWidth = cropHeight * targetRatio;
+
+  if (cropWidth < faceWidth * 1.45) {
+    cropWidth = faceWidth * 1.45;
+    cropHeight = cropWidth / targetRatio;
+  }
+
+  // Centre the crop around the detected face.
+  let cropX =
+    box.originX + faceWidth / 2 - cropWidth / 2;
+
+  let cropY =
+    box.originY + faceHeight * 0.48 - cropHeight / 2;
+
+  // Keep the crop inside the camera image.
+  cropX = Math.max(0, Math.min(cropX, video.videoWidth - cropWidth));
+  cropY = Math.max(0, Math.min(cropY, video.videoHeight - cropHeight));
+
+  cropWidth = Math.min(cropWidth, video.videoWidth);
+  cropHeight = Math.min(cropHeight, video.videoHeight);
+
+  // Clip the camera image to the elf's oval face.
+  ctx.save();
+
+  ctx.beginPath();
+
+  ctx.ellipse(
+    opening.x,
+    opening.y,
+    opening.width / 2,
+    opening.height / 2,
+    0,
+    0,
+    Math.PI * 2
+  );
+
+  ctx.clip();
+
+  // Mirror the camera image, like a selfie.
+  ctx.translate(
+    opening.x + opening.width / 2,
+    opening.y
+  );
+
+  ctx.scale(-1, 1);
+
+  ctx.drawImage(
+    video,
+    cropX,
+    cropY,
+    cropWidth,
+    cropHeight,
+    -opening.width / 2,
+    -opening.height / 2,
+    opening.width,
+    opening.height
   );
 
   ctx.restore();
-
-  canvas.style.display = "block";
-  document.getElementById("save").style.display = "inline-block";
-  message.innerText = "HO HO HO! You've given our elf a face! 🎄";
- };
-
- elf.onerror = () => {
-  message.innerText = "Couldn't find the elf picture. Check the filename.";
- };
 }
 
-function downloadElf() {
- const link = document.createElement("a");
- link.download = "my-christmas-elf.png";
- link.href = canvas.toDataURL("image/png");
- link.click();
+// Draw each camera frame.
+function renderFrame() {
+
+  requestAnimationFrame(renderFrame);
+
+  if (
+    !cameraRunning ||
+    captured ||
+    !detector ||
+    video.readyState < 2 ||
+    !background.complete
+  ) {
+    return;
+  }
+
+  drawBackground();
+
+  try {
+
+    const results = detector.detectForVideo(
+      video,
+      performance.now()
+    );
+
+    if (
+      results.detections &&
+      results.detections.length > 0
+    ) {
+      drawFace(results.detections[0]);
+
+      statusText.textContent =
+        "Great! Your face is in the elf's opening.";
+    } else {
+      statusText.textContent =
+        "Move into view so the camera can find your face.";
+    }
+
+  } catch (error) {
+    console.error(error);
+  }
 }
 
-window.startCamera = startCamera;
-window.makeElf = makeElf;
-window.downloadElf = downloadElf;
+// Take a photo.
+function capturePhoto() {
+
+  if (!cameraRunning) return;
+
+  captured = true;
+
+  captureButton.disabled = true;
+  retakeButton.disabled = false;
+
+  canvas.toBlob((blob) => {
+
+    if (!blob) {
+      statusText.textContent = "Could not create your photo.";
+      return;
+    }
+
+    const imageUrl = URL.createObjectURL(blob);
+
+    downloadLink.href = imageUrl;
+    downloadLink.style.display = "inline-block";
+
+  }, "image/png");
+
+  statusText.textContent = "Your elf selfie is ready! 🎅";
+}
+
+// Retake the photo.
+function retakePhoto() {
+
+  captured = false;
+
+  captureButton.disabled = false;
+  retakeButton.disabled = true;
+
+  downloadLink.style.display = "none";
+
+  statusText.textContent =
+    "Camera is live again. Get ready for another photo!";
+}
+
+// Stop the camera.
+function stopCamera() {
+
+  cameraRunning = false;
+  captured = false;
+
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
+
+  video.srcObject = null;
+
+  startButton.disabled = false;
+  captureButton.disabled = true;
+  retakeButton.disabled = true;
+  stopButton.disabled = true;
+
+  statusText.textContent = "Camera stopped.";
+
+  drawBackground();
+}
+
+// Button actions.
+startButton.addEventListener("click", startCamera);
+captureButton.addEventListener("click", capturePhoto);
+retakeButton.addEventListener("click", retakePhoto);
+stopButton.addEventListener("click", stopCamera);
+
 </script>
 
 </body>
