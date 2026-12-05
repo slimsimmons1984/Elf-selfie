@@ -30,8 +30,6 @@ p {
   margin: 8px 0 14px;
 }
 
-/* CAMERA PREVIEW */
-
 #cameraBox {
   display: none;
   position: relative;
@@ -53,8 +51,6 @@ p {
   object-fit: cover;
   transform: scaleX(-1);
 }
-
-/* CENTRED OVAL CAMERA GUIDE */
 
 #faceGuide {
   position: absolute;
@@ -78,8 +74,6 @@ p {
   text-shadow: 1px 1px 3px black;
   pointer-events: none;
 }
-
-/* BUTTONS */
 
 .buttons {
   display: flex;
@@ -118,8 +112,6 @@ button:disabled {
   background: #555;
 }
 
-/* FINISHED PHOTO */
-
 #elfCanvas {
   display: none;
   width: 100%;
@@ -151,43 +143,21 @@ button:disabled {
 
 <p>Position your face inside the oval and take your photo.</p>
 
-<!-- CAMERA PREVIEW -->
 <div id="cameraBox">
-
   <video id="video" autoplay playsinline muted></video>
-
   <div id="faceGuide"></div>
-
-  <div id="guideText">
-    Position your face inside the green oval
-  </div>
-
+  <div id="guideText">Position your face inside the green oval</div>
 </div>
 
-<!-- BUTTONS ARE ABOVE THE FINISHED PICTURE -->
 <div class="buttons">
-
-  <button id="startButton">
-    Start Camera
-  </button>
-
-  <button id="captureButton" disabled>
-    Take Photo
-  </button>
-
-  <button id="retakeButton" disabled>
-    Retake Photo
-  </button>
-
-  <button id="stopButton" disabled>
-    Stop Camera
-  </button>
-
+  <button id="startButton">Start Camera</button>
+  <button id="captureButton" disabled>Take Photo</button>
+  <button id="retakeButton" disabled>Retake Photo</button>
+  <button id="stopButton" disabled>Stop Camera</button>
 </div>
 
 <p id="status">Press Start Camera to begin.</p>
 
-<!-- FINISHED ELF IMAGE - HIDDEN UNTIL PHOTO IS TAKEN -->
 <canvas id="elfCanvas"></canvas>
 
 <a id="downloadLink" download="my-elf-selfie.png">
@@ -219,40 +189,30 @@ const background = new Image();
 background.src = "IMG-20261205-WA0002.jpg";
 
 background.onload = function() {
-
   canvas.width = background.naturalWidth;
   canvas.height = background.naturalHeight;
-
 };
 
 background.onerror = function() {
-
   statusText.textContent =
     "Cannot find the elf picture. Check the image filename.";
-
 };
 
 // Start camera
 async function startCamera() {
-
   try {
-
     statusText.textContent = "Starting camera...";
 
     cameraStream = await navigator.mediaDevices.getUserMedia({
-
       audio: false,
-
       video: {
         facingMode: "user",
         width: { ideal: 1280 },
         height: { ideal: 720 }
       }
-
     });
 
     video.srcObject = cameraStream;
-
     await video.play();
 
     cameraBox.style.display = "block";
@@ -264,35 +224,32 @@ async function startCamera() {
     stopButton.disabled = false;
 
     photoTaken = false;
-
     downloadLink.style.display = "none";
 
     statusText.textContent =
       "Position your face inside the green oval.";
 
   } catch (error) {
-
     console.error(error);
-
     statusText.textContent =
       "Camera could not start. Please allow camera access.";
-
     startButton.disabled = false;
-
   }
-
 }
 
-// Take photo and put the still image into the elf
+// Take photo
 function capturePhoto() {
 
   if (!cameraStream || photoTaken) return;
 
-  if (video.readyState < 2 || !background.complete) {
-    statusText.textContent = "Please wait for the camera and picture to load.";
+  if (video.readyState < 2 || !background.complete ||
+      !background.naturalWidth) {
+    statusText.textContent =
+      "Please wait for the camera and elf picture to load.";
     return;
   }
 
+  // Measure the camera preview and green oval.
   const preview = cameraBox.getBoundingClientRect();
   const guide = faceGuide.getBoundingClientRect();
 
@@ -307,7 +264,7 @@ function capturePhoto() {
   const videoWidth = video.videoWidth;
   const videoHeight = video.videoHeight;
 
-  // Work out how the camera fills the preview box.
+  // Match the camera's object-fit: cover display.
   const scale = Math.max(
     boxWidth / videoWidth,
     boxHeight / videoHeight
@@ -319,7 +276,12 @@ function capturePhoto() {
   const offsetX = (renderedWidth - boxWidth) / 2;
   const offsetY = (renderedHeight - boxHeight) / 2;
 
-  // Convert the mirrored oval position into camera coordinates.
+  /*
+    The preview is mirrored.
+    Convert the green oval into the matching
+    unmirrored camera image coordinates.
+  */
+
   const sourceX =
     (boxWidth - guideX - guideWidth + offsetX) / scale;
 
@@ -329,14 +291,19 @@ function capturePhoto() {
   const sourceWidth = guideWidth / scale;
   const sourceHeight = guideHeight / scale;
 
-  // Actual elf face opening.
-  // Coordinates are based on the 986 x 1536 background image.
-  const targetX = 493;
-  const targetY = 598;
-  const targetWidth = 184;
-  const targetHeight = 166;
+  /*
+    ELF FACE OPENING
 
-  // Draw the original background.
+    Target coordinates are on the original
+    986 x 1536 elf background.
+  */
+
+  const targetX = 493;
+  const targetY = 610;
+  const targetWidth = 200;
+  const targetHeight = 155;
+
+  // Draw the original elf background.
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   ctx.drawImage(
@@ -347,7 +314,14 @@ function capturePhoto() {
     canvas.height
   );
 
-  // Clip the still camera image to an oval.
+  /*
+    Crop the complete camera image and place
+    it into the elf opening.
+
+    The source and destination have the same
+    aspect ratio, so the face is not stretched.
+  */
+
   ctx.save();
 
   ctx.beginPath();
@@ -364,7 +338,7 @@ function capturePhoto() {
 
   ctx.clip();
 
-  // Mirror the image to match the camera preview.
+  // Mirror the whole crop to match the preview.
   ctx.translate(
     targetX + targetWidth / 2,
     targetY + targetHeight / 2
@@ -386,9 +360,8 @@ function capturePhoto() {
 
   ctx.restore();
 
-  // Freeze the camera and show the finished photo.
+  // Freeze camera and show finished elf.
   photoTaken = true;
-
   video.pause();
 
   cameraBox.style.display = "none";
@@ -399,7 +372,7 @@ function capturePhoto() {
 
   statusText.textContent = "Your elf photo is ready! 🎄";
 
-  // Create download.
+  // Prepare download.
   canvas.toBlob(function(blob) {
 
     if (!blob) {
@@ -417,7 +390,6 @@ function capturePhoto() {
     downloadLink.style.display = "block";
 
   }, "image/png");
-
 }
 
 // Retake
@@ -439,24 +411,19 @@ function retakePhoto() {
 
   statusText.textContent =
     "Position your face inside the oval and take another photo.";
-
 }
 
 // Stop camera
 function stopCamera() {
 
   if (cameraStream) {
-
     cameraStream.getTracks().forEach(function(track) {
       track.stop();
     });
-
     cameraStream = null;
-
   }
 
   video.srcObject = null;
-
   cameraBox.style.display = "none";
 
   startButton.disabled = false;
@@ -465,10 +432,9 @@ function stopCamera() {
   stopButton.disabled = true;
 
   statusText.textContent = "Camera stopped.";
-
 }
 
-// Button events
+// Button actions
 startButton.addEventListener("click", startCamera);
 captureButton.addEventListener("click", capturePhoto);
 retakeButton.addEventListener("click", retakePhoto);
