@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Give Our Elf a Face!</title>
+<style>
+body {
+  background: #123d27;
+  color: white;
+  text-align: center;
+  font-family: Arial;
+  padding: 15px;
+}
+h1 { color: gold; }
+button {
+  background: #d71920;
+  color: white;
+  padding: 15px 25px;
+  border: 0;
+  border-radius: 12px;
+  font-size: 18px;
+  margin: 10px;
+}
+video, canvas {
+  width: 100%;
+  max-width: 400px;
+  border-radius: 12px;
+  margin-top: 12px;
+}
+</style>
+</head>
+<body>
+
+<h1>🎄 GIVE OUR ELF A FACE! 🎄</h1>
+<p>Take a selfie and become part of our Christmas magic!</p>
+
+<video id="video" autoplay playsinline></video>
+<br>
+
+<button onclick="startCamera()">📸 TAKE MY SELFIE</button>
+<button onclick="makeElf()">✨ ADD MY FACE</button>
+
+<p id="message">Ready for some Christmas magic?</p>
+
+<canvas id="result" style="display:none"></canvas>
+
+<br>
+<button id="save" onclick="downloadElf()" style="display:none">
+SAVE MY ELF
+</button>
+
+<script type="module">
+import {
+ FaceDetector,
+ FilesetResolver
+} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("result");
+const ctx = canvas.getContext("2d");
+const message = document.getElementById("message");
+
+let detector;
+
+async function startCamera() {
+ try {
+  const stream = await navigator.mediaDevices.getUserMedia({
+   video: { facingMode: "user" },
+   audio: false
+  });
+
+  video.srcObject = stream;
+  await video.play();
+
+  const vision = await FilesetResolver.forVisionTasks(
+   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+  );
+
+  detector = await FaceDetector.createFromOptions(vision, {
+   baseOptions: {
+    modelAssetPath:
+    "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/latest/blaze_face_short_range.tflite"
+   },
+   runningMode: "IMAGE"
+  });
+
+  message.innerText = "Camera ready! Smile! 🎅";
+
+ } catch (error) {
+  message.innerText =
+   "Please allow camera access and try again.";
+ }
+}
+
+async function makeElf() {
+ if (!detector || !video.videoWidth) {
+  message.innerText = "Please start the camera first!";
+  return;
+ }
+
+ message.innerText = "Creating your Christmas elf...";
+
+ const detection = detector.detect(video);
+
+ if (!detection.detections.length) {
+  message.innerText = "We couldn't see a face. Try again!";
+  return;
+ }
+
+ const box = detection.detections[0].boundingBox;
+
+ const sx = Math.max(0, box.originX - box.width * 0.25);
+ const sy = Math.max(0, box.originY - box.height * 0.25);
+ const sw = Math.min(video.videoWidth - sx, box.width * 1.5);
+ const sh = Math.min(video.videoHeight - sy, box.height * 1.5);
+
+ const elf = new Image();
+ elf.src = "IMG-20261205-WA0002.jpg";
+
+ elf.onload = () => {
+  canvas.width = elf.naturalWidth;
+  canvas.height = elf.naturalHeight;
+
+  ctx.drawImage(elf, 0, 0);
+
+  // Position of the elf's face
+  const x = canvas.width * 0.50;
+  const y = canvas.height * 0.43;
+  const w = canvas.width * 0.22;
+  const h = canvas.height * 0.19;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(x, y, w/2, h/2, 0, 0, Math.PI*2);
+  ctx.clip();
+
+  ctx.drawImage(
+   video,
+   sx, sy, sw, sh,
+   x-w/2, y-h/2, w, h
+  );
+
+  ctx.restore();
+
+  canvas.style.display = "block";
+  document.getElementById("save").style.display = "inline-block";
+  message.innerText = "HO HO HO! You've given our elf a face! 🎄";
+ };
+
+ elf.onerror = () => {
+  message.innerText = "Couldn't find the elf picture. Check the filename.";
+ };
+}
+
+function downloadElf() {
+ const link = document.createElement("a");
+ link.download = "my-christmas-elf.png";
+ link.href = canvas.toDataURL("image/png");
+ link.click();
+}
+
+window.startCamera = startCamera;
+window.makeElf = makeElf;
+window.downloadElf = downloadElf;
+</script>
+
+</body>
+</html>
