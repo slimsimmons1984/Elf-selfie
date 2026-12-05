@@ -1,335 +1,428 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Give Our Elf a Face!</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Give Our Elf a Face!</title>
 
-<style>
-* {
-  box-sizing: border-box;
-}
+  <style>
+    * {
+      box-sizing: border-box;
+    }
 
-body {
-  margin: 0;
-  padding: 16px 12px 30px;
-  background: #e8f4e8;
-  font-family: Arial, sans-serif;
-  text-align: center;
-  color: #183b25;
-}
+    body {
+      margin: 0;
+      padding: 16px 12px 30px;
+      background: #e8f4e8;
+      font-family: Arial, sans-serif;
+      text-align: center;
+      color: #183b25;
+    }
 
-h1 {
-  color: #c62828;
-  font-size: 25px;
-  margin: 8px 0;
-}
+    h1 {
+      color: #c62828;
+      font-size: 25px;
+      margin: 8px 0;
+    }
 
-p {
-  margin: 8px 0 14px;
-}
+    p {
+      margin: 8px 0 14px;
+    }
 
-#cameraBox {
-  display: none;
-  position: relative;
-  width: 100%;
-  max-width: 380px;
-  aspect-ratio: 4 / 3;
-  margin: 18px auto 12px;
-  overflow: hidden;
-  background: #111;
-  border: 4px solid white;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px #999;
-}
+    #cameraBox {
+      display: none;
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+      aspect-ratio: 4 / 3;
+      margin: 18px auto 12px;
+      overflow: hidden;
+      background: #111;
+      border: 4px solid white;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px #999;
+    }
 
-#video {
-  width: 100%;
-  height: 100%;
-  display: block;
-  object-fit: cover;
-  transform: scaleX(-1);
-}
+    #video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
 
-#faceGuide {
-  position: absolute;
-  width: 62%;
-  height: 75%;
-  left: 19%;
-  top: 12.5%;
-  border: 3px solid #00ff70;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1000px rgba(0,0,0,0.28);
-  pointer-events: none;
-}
+    #faceGuide {
+      position: absolute;
+      width: 62%;
+      height: 75%;
+      left: 19%;
+      top: 12.5%;
+      border: 3px solid #00ff70;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1000px rgba(0, 0, 0, 0.28);
+      pointer-events: none;
+    }
 
-#guideText {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 8px;
-  color: white;
-  font-size: 13px;
-  text-shadow: 1px 1px 3px black;
-  pointer-events: none;
-}
+    #guideText {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 8px;
+      color: white;
+      font-size: 13px;
+      text-shadow: 1px 1px 3px black;
+      pointer-events: none;
+    }
 
-.buttons {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  max-width: 420px;
-  margin: 14px auto;
-}
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      max-width: 420px;
+      margin: 14px auto;
+    }
 
-button {
-  border: 0;
-  border-radius: 9px;
-  padding: 14px 17px;
-  background: #c62828;
-  color: white;
-  font-size: 16px;
-  font-weight: bold;
-  cursor: pointer;
-}
+    button {
+      border: 0;
+      border-radius: 9px;
+      padding: 14px 17px;
+      background: #c62828;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
 
-button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
 
-#captureButton {
-  background: #237a39;
-}
+    #captureButton {
+      background: #237a39;
+    }
 
-#retakeButton {
-  background: #2875a5;
-}
+    #retakeButton {
+      background: #2875a5;
+    }
 
-#stopButton {
-  background: #555;
-}
+    #stopButton {
+      background: #555;
+    }
 
-#elfCanvas {
-  display: none;
-  width: 100%;
-  max-width: 420px;
-  height: auto;
-  margin: 18px auto;
-  border-radius: 8px;
-}
+    #elfCanvas {
+      display: none;
+      width: 100%;
+      max-width: 420px;
+      height: auto;
+      margin: 18px auto;
+      border-radius: 8px;
+    }
 
-#status {
-  min-height: 24px;
-  font-size: 14px;
-  margin: 12px auto;
-}
+    #status {
+      min-height: 24px;
+      font-size: 14px;
+      margin: 12px auto;
+    }
 
-#downloadLink {
-  display: none;
-  color: #176b31;
-  font-weight: bold;
-  font-size: 17px;
-  margin: 15px auto;
-}
-</style>
+    #downloadLink {
+      display: none;
+      color: #176b31;
+      font-weight: bold;
+      font-size: 17px;
+      margin: 15px auto;
+    }
+  </style>
 </head>
 
 <body>
+  <h1>🎄 Give Our Elf a Face! 🎄</h1>
 
-<h1>🎄 Give Our Elf a Face! 🎄</h1>
+  <p>Position your face inside the oval and take your photo.</p>
 
-<p>Position your face inside the oval and take your photo.</p>
+  <div id="cameraBox">
+    <video id="video" autoplay playsinline muted></video>
+    <div id="faceGuide"></div>
+    <div id="guideText">Position your face inside the green oval</div>
+  </div>
 
-<div id="cameraBox">
-  <video id="video" autoplay playsinline muted></video>
-  <div id="faceGuide"></div>
-  <div id="guideText">Position your face inside the green oval</div>
-</div>
+  <div class="buttons">
+    <button id="startButton">Start Camera</button>
+    <button id="captureButton" disabled>Take Photo</button>
+    <button id="retakeButton" disabled>Retake Photo</button>
+    <button id="stopButton" disabled>Stop Camera</button>
+  </div>
 
-<div class="buttons">
-  <button id="startButton">Start Camera</button>
-  <button id="captureButton" disabled>Take Photo</button>
-  <button id="retakeButton" disabled>Retake Photo</button>
-  <button id="stopButton" disabled>Stop Camera</button>
-</div>
+  <p id="status">Press Start Camera to begin.</p>
 
-<p id="status">Press Start Camera to begin.</p>
+  <canvas id="elfCanvas"></canvas>
 
-<canvas id="elfCanvas"></canvas>
+  <a id="downloadLink" download="my-elf-selfie.png">
+    Download Your Elf Selfie
+  </a>
 
-<a id="downloadLink" download="my-elf-selfie.png">
-  Download Your Elf Selfie
-</a>
+  <script>
+    var video = document.getElementById("video");
+    var cameraBox = document.getElementById("cameraBox");
+    var faceGuide = document.getElementById("faceGuide");
+    var canvas = document.getElementById("elfCanvas");
+    var ctx = canvas.getContext("2d");
 
-<script>
-const video = document.getElementById("video");
-const cameraBox = document.getElementById("cameraBox");
-const faceGuide = document.getElementById("faceGuide");
-const canvas = document.getElementById("elfCanvas");
-const ctx = canvas.getContext("2d");
+    var startButton = document.getElementById("startButton");
+    var captureButton = document.getElementById("captureButton");
+    var retakeButton = document.getElementById("retakeButton");
+    var stopButton = document.getElementById("stopButton");
 
-const startButton = document.getElementById("startButton");
-const captureButton = document.getElementById("captureButton");
-const retakeButton = document.getElementById("retakeButton");
-const stopButton = document.getElementById("stopButton");
+    var statusText = document.getElementById("status");
+    var downloadLink = document.getElementById("downloadLink");
 
-const statusText = document.getElementById("status");
-const downloadLink = document.getElementById("downloadLink");
+    var cameraStream = null;
+    var photoTaken = false;
+    var downloadURL = null;
 
-let cameraStream = null;
-let photoTaken = false;
-let downloadURL = null;
+    var background = new Image();
+    background.src = "IMG-20261205-WA0002.jpg";
 
-const background = new Image();
+    background.onload = function() {
+      canvas.width = background.naturalWidth;
+      canvas.height = background.naturalHeight;
+    };
 
-background.src = "IMG-20261205-WA0002.jpg";
+    background.onerror = function() {
+      statusText.textContent =
+        "Cannot find the elf picture. Check the image filename.";
+    };
 
-background.onload = function() {
-  canvas.width = background.naturalWidth;
-  canvas.height = background.naturalHeight;
-};
+    async function startCamera() {
+      try {
+        statusText.textContent = "Starting camera...";
 
-background.onerror = function() {
-  statusText.textContent =
-    "Cannot find the elf picture. Check the image filename.";
-};
+        if (
+          !navigator.mediaDevices ||
+          !navigator.mediaDevices.getUserMedia
+        ) {
+          throw new Error(
+            "Camera access is not available in this browser. Open the published HTTPS site in a supported browser."
+          );
+        }
 
-async function startCamera() {
-  try {
-    statusText.textContent = "Starting camera...";
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: "user",
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }
+        });
 
-    cameraStream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: {
-        facingMode: "user",
-        width: { ideal: 1280 },
-        height: { ideal: 720 }
+        video.srcObject = cameraStream;
+        await video.play();
+
+        cameraBox.style.display = "block";
+        canvas.style.display = "none";
+
+        startButton.disabled = true;
+        captureButton.disabled = false;
+        retakeButton.disabled = true;
+        stopButton.disabled = false;
+
+        photoTaken = false;
+        downloadLink.style.display = "none";
+        statusText.textContent =
+          "Position your face inside the green oval.";
+
+      } catch (error) {
+        console.error("Camera error:", error);
+
+        if (error.name === "NotAllowedError") {
+          statusText.textContent =
+            "Camera access was denied. Check your browser's camera permissions.";
+        } else if (error.name === "NotFoundError") {
+          statusText.textContent =
+            "No camera was found on this device.";
+        } else {
+          statusText.textContent =
+            "Camera could not start: " +
+            (error.message || error.name || "Unknown error");
+        }
+
+        if (cameraStream) {
+          cameraStream.getTracks().forEach(function(track) {
+            track.stop();
+          });
+          cameraStream = null;
+        }
+
+        startButton.disabled = false;
+        captureButton.disabled = true;
+        stopButton.disabled = true;
       }
-    });
+    }
 
-    video.srcObject = cameraStream;
-    await video.play();
+    function capturePhoto() {
+      if (!cameraStream || photoTaken) {
+        return;
+      }
 
-    cameraBox.style.display = "block";
-    canvas.style.display = "none";
+      if (
+        video.readyState < 2 ||
+        !background.complete ||
+        !background.naturalWidth
+      ) {
+        statusText.textContent =
+          "Please wait for the camera and elf picture to load.";
+        return;
+      }
 
-    startButton.disabled = true;
-    captureButton.disabled = false;
-    retakeButton.disabled = true;
-    stopButton.disabled = false;
+      var preview = cameraBox.getBoundingClientRect();
+      var guide = faceGuide.getBoundingClientRect();
 
-    photoTaken = false;
-    downloadLink.style.display = "none";
+      var boxWidth = preview.width;
+      var boxHeight = preview.height;
 
-    statusText.textContent =
-      "Position your face inside the green oval.";
+      var guideX = guide.left - preview.left;
+      var guideY = guide.top - preview.top;
+      var guideWidth = guide.width;
+      var guideHeight = guide.height;
 
-  } catch (error) {
-    console.error(error);
-    statusText.textContent =
-      "Camera could not start. Please allow camera access.";
-    startButton.disabled = false;
-  }
-}
+      var videoWidth = video.videoWidth;
+      var videoHeight = video.videoHeight;
 
-function capturePhoto() {
-  if (!cameraStream || photoTaken) return;
+      // Match the camera preview's object-fit: cover crop.
+      var scale = Math.max(
+        boxWidth / videoWidth,
+        boxHeight / videoHeight
+      );
 
-  if (
-    video.readyState < 2 ||
-    !background.complete ||
-    !background.naturalWidth
-  ) {
-    statusText.textContent =
-      "Please wait for the camera and elf picture to load.";
-    return;
-  }
+      var renderedWidth = videoWidth * scale;
+      var renderedHeight = videoHeight * scale;
 
-  const preview = cameraBox.getBoundingClientRect();
-  const guide = faceGuide.getBoundingClientRect();
+      var offsetX = (renderedWidth - boxWidth) / 2;
+      var offsetY = (renderedHeight - boxHeight) / 2;
 
-  const boxWidth = preview.width;
-  const boxHeight = preview.height;
+      // The preview is mirrored, so find the matching camera crop.
+      var sourceX =
+        (boxWidth - guideX - guideWidth + offsetX) / scale;
 
-  const guideX = guide.left - preview.left;
-  const guideY = guide.top - preview.top;
-  const guideWidth = guide.width;
-  const guideHeight = guide.height;
+      var sourceY =
+        (guideY + offsetY) / scale;
 
-  const videoWidth = video.videoWidth;
-  const videoHeight = video.videoHeight;
+      var sourceWidth = guideWidth / scale;
+      var sourceHeight = guideHeight / scale;
 
-  const scale = Math.max(
-    boxWidth / videoWidth,
-    boxHeight / videoHeight
-  );
+      // Position and size of the face opening on the elf picture.
+      var targetX = 493;
+      var targetY = 610;
+      var targetWidth = 200;
+      var targetHeight = 155;
 
-  const renderedWidth = videoWidth * scale;
-  const renderedHeight = videoHeight * scale;
+      // Draw the elf background first.
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(
+        background,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+      );
 
-  const offsetX = (renderedWidth - boxWidth) / 2;
-  const offsetY = (renderedHeight - boxHeight) / 2;
+      // Clip the captured face to an oval.
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(
+        targetX,
+        targetY,
+        targetWidth / 2,
+        targetHeight / 2,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.clip();
 
-  const sourceX =
-    (boxWidth - guideX - guideWidth + offsetX) / scale;
+      // Draw centered on the oval. Do not shift it with a canvas transform.
+      ctx.drawImage(
+        video,
+        sourceX,
+        sourceY,
+        sourceWidth,
+        sourceHeight,
+        targetX - targetWidth / 2,
+        targetY - targetHeight / 2,
+        targetWidth,
+        targetHeight
+      );
+      ctx.restore();
 
-  const sourceY =
-    (guideY + offsetY) / scale;
+      photoTaken = true;
+      video.pause();
 
-  const sourceWidth = guideWidth / scale;
-  const sourceHeight = guideHeight / scale;
+      cameraBox.style.display = "none";
+      canvas.style.display = "block";
 
-  const targetX = 493;
-  const targetY = 610;
-  const targetWidth = 200;
-  const targetHeight = 155;
+      captureButton.disabled = true;
+      retakeButton.disabled = false;
+      statusText.textContent = "Your elf photo is ready! 🎄";
 
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.toBlob(function(blob) {
+        if (!blob) {
+          statusText.textContent = "Could not create your photo.";
+          return;
+        }
 
-  ctx.drawImage(
-    background,
-    0,
-    0,
-    canvas.width,
-    canvas.height
-  );
+        if (downloadURL) {
+          URL.revokeObjectURL(downloadURL);
+        }
 
-  ctx.save();
+        downloadURL = URL.createObjectURL(blob);
+        downloadLink.href = downloadURL;
+        downloadLink.style.display = "block";
+      }, "image/png");
+    }
 
-  ctx.beginPath();
+    function retakePhoto() {
+      if (!cameraStream) {
+        return;
+      }
 
-  ctx.ellipse(
-    targetX,
-    targetY,
-    targetWidth / 2,
-    targetHeight / 2,
-    0,
-    0,
-    Math.PI * 2
-  );
+      photoTaken = false;
+      canvas.style.display = "none";
+      cameraBox.style.display = "block";
 
-  ctx.clip();
+      video.play();
 
-  ctx.drawImage(
-    video,
-    sourceX,
-    sourceY,
-    sourceWidth,
-    sourceHeight,
-    targetX - targetWidth / 2,
-    targetY - targetHeight / 2,
-    targetWidth,
-    targetHeight
-  );
+      captureButton.disabled = false;
+      retakeButton.disabled = true;
+      downloadLink.style.display = "none";
 
-  ctx.restore();
+      statusText.textContent =
+        "Position your face inside the oval and take another photo.";
+    }
 
-  photoTaken = true;
-  video.pause();
+    function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(function(track) {
+          track.stop();
+        });
+        cameraStream = null;
+      }
 
-  cameraBox.style.display = "none";
-  canvas.style.display = "block";
+      video.srcObject = null;
+      cameraBox.style.display = "none";
 
-  captureButton.disabled = true;
+      startButton.disabled = false;
+      captureButton.disabled = true;
+      retakeButton.disabled = true;
+      stopButton.disabled = true;
+
+      statusText.textContent = "Camera stopped.";
+    }
+
+    startButton.addEventListener("click", startCamera);
+    captureButton.addEventListener("click", capturePhoto);
+    retakeButton.addEventListener("click", retakePhoto);
+    stopButton.addEventListener("click", stopCamera);
+  </script>
+</body>
+</html>
